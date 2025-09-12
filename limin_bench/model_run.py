@@ -1,5 +1,4 @@
 import asyncio
-
 from limin import (
     Conversation,
     SystemMessage,
@@ -8,9 +7,12 @@ from limin import (
     ModelConfiguration,
     generate_completion,
     generate_completion_for_conversation,
+    ToolMessage,
+    check_tools
 )
 from limin_talk import Character, talk
-from tqdm import tqdm
+from tqdm.asyncio import tqdm
+
 from .base import (
     Dataset,
     ModelRun,
@@ -43,9 +45,11 @@ async def generate_model_run(
 ) -> ModelRun:
     model_run_rows = []
 
-    if show_progress:
-        progress_bar = tqdm(total=len(dataset),
-                            desc="Generating model run rows")
+    progress_bar = (
+        tqdm(total=len(dataset), desc="Generating model run rows")
+        if show_progress
+        else None
+    )
 
     for i in range(0, len(dataset), n_parallel):
         dataset_batch = dataset.rows[i: i + n_parallel]
@@ -64,10 +68,10 @@ async def generate_model_run(
         model_run_rows_batch = await asyncio.gather(*tasks)
         model_run_rows.extend(model_run_rows_batch)
 
-        if show_progress:
+        if progress_bar:
             progress_bar.update(len(dataset_batch))
 
-    if show_progress:
+    if progress_bar:
         progress_bar.close()
 
     return ModelRun(rows=model_run_rows)
@@ -108,9 +112,11 @@ async def generate_multi_turn_model_run(
 ) -> ModelRun:
     model_run_rows = []
 
-    if show_progress:
-        progress_bar = tqdm(total=len(dataset),
-                            desc="Generating model run rows")
+    progress_bar = (
+        tqdm(total=len(dataset), desc="Generating model run rows")
+        if show_progress
+        else None
+    )
 
     for i in range(0, len(dataset), n_parallel):
         dataset_batch = dataset.rows[i: i + n_parallel]
@@ -132,10 +138,10 @@ async def generate_multi_turn_model_run(
         model_run_rows_batch = await asyncio.gather(*tasks)
         model_run_rows.extend(model_run_rows_batch)
 
-        if show_progress:
+        if progress_bar:
             progress_bar.update(len(dataset_batch))
 
-    if show_progress:
+    if progress_bar:
         progress_bar.close()
 
     return ModelRun(rows=model_run_rows)
@@ -146,21 +152,55 @@ async def generate_multi_turn_model_run_row_from_pregenerated_dataset(
     assistant_system_prompt: str,
     assistant_model_configuration: ModelConfiguration,
 ) -> ModelRunRow:
+    """
+    Generates a conversation row with agentic tool-using capabilities.
+    """
     conversation = Conversation(
         messages=[SystemMessage(content=assistant_system_prompt)]
     )
 
+    tools = assistant_model_configuration.tools or []
+    tool_map = {tool.name: tool for tool in tools}
+    if tools:
+        check_tools(tools)
+
     for user_message in pregenerated_user_messages:
         conversation.add_message(UserMessage(content=user_message))
 
-        assistant_message = await generate_completion_for_conversation(
-            conversation, assistant_model_configuration
-        )
+        # Agentic loop
+        while True:
+            completion = await generate_completion_for_conversation(
+                conversation, assistant_model_configuration
+            )
 
-        conversation.add_message(AssistantMessage(
-            content=assistant_message.content,
-            tool_calls=getattr(assistant_message, 'tool_calls', None)
-        ))
+            assistant_message = AssistantMessage(
+                content=completion.content,
+                tool_calls=getattr(completion, 'tool_calls', None)
+            )
+            conversation.add_message(assistant_message)
+
+            tool_calls = getattr(completion, 'tool_calls', None)
+            if not tool_calls or len(tool_calls) == 0:
+                # No more tools to call
+                break
+
+            # Execute the requested tools
+            for tool_call in tool_calls:
+                if tool_call.name not in tool_map:
+                    content = f"Error: Tool '{tool_call.name}' not found."
+                else:
+                    tool_to_execute = tool_map[tool_call.name]
+                    try:
+                        content = tool_to_execute.execute(
+                            **tool_call.arguments)
+                    except Exception as e:
+                        content = f"Error executing tool '{tool_call.name}': {e}"
+
+                tool_message = ToolMessage(
+                    content=str(content),
+                    tool_call_id=tool_call.id,
+                )
+                conversation.add_message(tool_message)
 
     return ModelRunRow(content=conversation)
 
@@ -174,9 +214,11 @@ async def generate_multi_turn_model_run_from_pregenerated_dataset(
 ) -> ModelRun:
     model_run_rows = []
 
-    if show_progress:
-        progress_bar = tqdm(total=len(dataset),
-                            desc="Generating model run rows")
+    progress_bar = (
+        tqdm(total=len(dataset), desc="Generating model run rows")
+        if show_progress
+        else None
+    )
 
     for i in range(0, len(dataset), n_parallel):
         dataset_batch = dataset.rows[i: i + n_parallel]
@@ -195,10 +237,10 @@ async def generate_multi_turn_model_run_from_pregenerated_dataset(
         model_run_rows_batch = await asyncio.gather(*tasks)
         model_run_rows.extend(model_run_rows_batch)
 
-        if show_progress:
+        if progress_bar:
             progress_bar.update(len(dataset_batch))
 
-    if show_progress:
+    if progress_bar:
         progress_bar.close()
 
     return ModelRun(rows=model_run_rows)
