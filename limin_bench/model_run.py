@@ -6,8 +6,8 @@ from limin import (
     UserMessage,
     AssistantMessage,
     ModelConfiguration,
-    generate_text_completion,
-    generate_text_completion_for_conversation,
+    generate_completion,
+    generate_completion_for_conversation,
 )
 from limin_talk import Character, talk
 from tqdm import tqdm
@@ -25,7 +25,7 @@ async def generate_model_run_row(
     system_prompt: str | None = None,
     model_configuration: ModelConfiguration | None = None,
 ) -> ModelRunRow:
-    response = await generate_text_completion(
+    response = await generate_completion(
         text, system_prompt=system_prompt, model_configuration=model_configuration
     )
     conversation = get_conversation_from_prompts(
@@ -44,10 +44,11 @@ async def generate_model_run(
     model_run_rows = []
 
     if show_progress:
-        progress_bar = tqdm(total=len(dataset), desc="Generating model run rows")
+        progress_bar = tqdm(total=len(dataset),
+                            desc="Generating model run rows")
 
     for i in range(0, len(dataset), n_parallel):
-        dataset_batch = dataset.rows[i : i + n_parallel]
+        dataset_batch = dataset.rows[i: i + n_parallel]
 
         tasks = [
             asyncio.create_task(
@@ -108,10 +109,11 @@ async def generate_multi_turn_model_run(
     model_run_rows = []
 
     if show_progress:
-        progress_bar = tqdm(total=len(dataset), desc="Generating model run rows")
+        progress_bar = tqdm(total=len(dataset),
+                            desc="Generating model run rows")
 
     for i in range(0, len(dataset), n_parallel):
-        dataset_batch = dataset.rows[i : i + n_parallel]
+        dataset_batch = dataset.rows[i: i + n_parallel]
 
         tasks = [
             asyncio.create_task(
@@ -151,11 +153,14 @@ async def generate_multi_turn_model_run_row_from_pregenerated_dataset(
     for user_message in pregenerated_user_messages:
         conversation.add_message(UserMessage(content=user_message))
 
-        assistant_message = await generate_text_completion_for_conversation(
+        assistant_message = await generate_completion_for_conversation(
             conversation, assistant_model_configuration
         )
 
-        conversation.add_message(AssistantMessage(content=assistant_message.content))
+        conversation.add_message(AssistantMessage(
+            content=assistant_message.content,
+            tool_calls=getattr(assistant_message, 'tool_calls', None)
+        ))
 
     return ModelRunRow(content=conversation)
 
@@ -170,10 +175,11 @@ async def generate_multi_turn_model_run_from_pregenerated_dataset(
     model_run_rows = []
 
     if show_progress:
-        progress_bar = tqdm(total=len(dataset), desc="Generating model run rows")
+        progress_bar = tqdm(total=len(dataset),
+                            desc="Generating model run rows")
 
     for i in range(0, len(dataset), n_parallel):
-        dataset_batch = dataset.rows[i : i + n_parallel]
+        dataset_batch = dataset.rows[i: i + n_parallel]
 
         tasks = [
             asyncio.create_task(

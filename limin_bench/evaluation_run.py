@@ -1,7 +1,7 @@
 import asyncio
 from limin import (
-    generate_text_completion,
-    generate_structured_completion,
+    generate_completion,
+    generate_completion,
 )
 from tqdm import tqdm
 
@@ -35,7 +35,7 @@ async def generate_evaluation_run_row_binary(
         text = conversation.to_markdown()
 
         if structured:
-            structured_response = await generate_structured_completion(
+            structured_response = await generate_completion(
                 text,
                 response_model=ExplainedBinaryJudgement,
                 model_configuration=binary_judge.model_configuration,
@@ -48,7 +48,7 @@ async def generate_evaluation_run_row_binary(
             )
             results.append(value)
         else:
-            response = await generate_text_completion(
+            response = await generate_completion(
                 text,
                 model_configuration=binary_judge.model_configuration,
                 system_prompt=binary_judge.system_prompt,
@@ -89,7 +89,7 @@ async def generate_evaluation_run_binary(
         )
 
     for i in range(0, len(model_run), n_parallel):
-        batch = model_run.rows[i : i + n_parallel]
+        batch = model_run.rows[i: i + n_parallel]
 
         tasks = [
             asyncio.create_task(
@@ -126,7 +126,7 @@ async def generate_evaluation_run_row_likert(
         text = conversation.to_markdown()
 
         if structured:
-            structured_response = await generate_structured_completion(
+            structured_response = await generate_completion(
                 text,
                 response_model=ExplainedLikertJudgement,
                 model_configuration=likert_judge.model_configuration,
@@ -140,7 +140,7 @@ async def generate_evaluation_run_row_likert(
             )
             results.append(value)
         else:
-            response = await generate_text_completion(
+            response = await generate_completion(
                 text,
                 model_configuration=likert_judge.model_configuration,
                 system_prompt=likert_judge.system_prompt,
@@ -183,7 +183,7 @@ async def generate_evaluation_run_likert(
         )
 
     for i in range(0, len(model_run), n_parallel):
-        batch = model_run.rows[i : i + n_parallel]
+        batch = model_run.rows[i: i + n_parallel]
 
         tasks = [
             asyncio.create_task(
