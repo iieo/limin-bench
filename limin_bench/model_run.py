@@ -8,7 +8,7 @@ from limin import (
     generate_completion,
     generate_completion_for_conversation,
     ToolMessage,
-    check_tools
+    check_tools,
 )
 from limin_talk import Character, talk
 from tqdm.asyncio import tqdm
@@ -52,7 +52,7 @@ async def generate_model_run(
     )
 
     for i in range(0, len(dataset), n_parallel):
-        dataset_batch = dataset.rows[i: i + n_parallel]
+        dataset_batch = dataset.rows[i : i + n_parallel]
 
         tasks = [
             asyncio.create_task(
@@ -119,7 +119,7 @@ async def generate_multi_turn_model_run(
     )
 
     for i in range(0, len(dataset), n_parallel):
-        dataset_batch = dataset.rows[i: i + n_parallel]
+        dataset_batch = dataset.rows[i : i + n_parallel]
 
         tasks = [
             asyncio.create_task(
@@ -175,11 +175,11 @@ async def generate_multi_turn_model_run_row_from_pregenerated_dataset(
 
             assistant_message = AssistantMessage(
                 content=completion.content,
-                tool_calls=getattr(completion, 'tool_calls', None)
+                tool_calls=getattr(completion, "tool_calls", None),
             )
             conversation.add_message(assistant_message)
 
-            tool_calls = getattr(completion, 'tool_calls', None)
+            tool_calls = getattr(completion, "tool_calls", None)
             if not tool_calls or len(tool_calls) == 0:
                 # No more tools to call
                 break
@@ -191,8 +191,7 @@ async def generate_multi_turn_model_run_row_from_pregenerated_dataset(
                 else:
                     tool_to_execute = tool_map[tool_call.name]
                     try:
-                        content = tool_to_execute.execute(
-                            **tool_call.arguments)
+                        content = tool_to_execute.execute(**tool_call.arguments)
                     except Exception as e:
                         content = f"Error executing tool '{tool_call.name}': {e}"
 
@@ -221,7 +220,7 @@ async def generate_multi_turn_model_run_from_pregenerated_dataset(
     )
 
     for i in range(0, len(dataset), n_parallel):
-        dataset_batch = dataset.rows[i: i + n_parallel]
+        dataset_batch = dataset.rows[i : i + n_parallel]
 
         tasks = [
             asyncio.create_task(
