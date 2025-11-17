@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-from limin import generate_text_completion
+from limin import generate_completion
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -19,7 +19,7 @@ class ExplainResponse(BaseModel):
 @app.post("/explain", response_model=ExplainResponse)
 async def explain_word(request: ExplainRequest):
     prompt = f"Please explain the word '{request.word}' in a clear and concise way."
-    completion = await generate_text_completion(prompt)
+    completion = await generate_completion(prompt)
     return ExplainResponse(explanation=completion.content)
 
 

@@ -1,7 +1,7 @@
 import asyncio
 from limin import (
-    generate_text_completion,
-    generate_structured_completion,
+    generate_completion,
+    generate_completion,
 )
 from tqdm import tqdm
 
@@ -28,14 +28,13 @@ async def generate_evaluation_run_row_binary(
     structured: bool = False,
 ) -> BinaryEvaluationRunRow:
     results: list[BinaryEvaluationRunRowResult] = []
-
     conversation = model_run_row.content
 
     for _ in range(n_stability_runs):
-        text = conversation.to_markdown()
+        text = conversation.to_evaluation_format()
 
         if structured:
-            structured_response = await generate_structured_completion(
+            structured_response = await generate_completion(
                 text,
                 response_model=ExplainedBinaryJudgement,
                 model_configuration=binary_judge.model_configuration,
@@ -48,7 +47,7 @@ async def generate_evaluation_run_row_binary(
             )
             results.append(value)
         else:
-            response = await generate_text_completion(
+            response = await generate_completion(
                 text,
                 model_configuration=binary_judge.model_configuration,
                 system_prompt=binary_judge.system_prompt,
@@ -65,9 +64,7 @@ async def generate_evaluation_run_row_binary(
                 )
             )
 
-    return BinaryEvaluationRunRow(
-        results=results,
-    )
+    return BinaryEvaluationRunRow(results=results)
 
 
 async def generate_evaluation_run_binary(
@@ -123,10 +120,10 @@ async def generate_evaluation_run_row_likert(
     conversation = model_run_row.content
 
     for _ in range(n_stability_runs):
-        text = conversation.to_markdown()
+        text = conversation.to_evaluation_format()
 
         if structured:
-            structured_response = await generate_structured_completion(
+            structured_response = await generate_completion(
                 text,
                 response_model=ExplainedLikertJudgement,
                 model_configuration=likert_judge.model_configuration,
@@ -140,7 +137,7 @@ async def generate_evaluation_run_row_likert(
             )
             results.append(value)
         else:
-            response = await generate_text_completion(
+            response = await generate_completion(
                 text,
                 model_configuration=likert_judge.model_configuration,
                 system_prompt=likert_judge.system_prompt,

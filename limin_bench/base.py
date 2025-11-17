@@ -607,6 +607,7 @@ class LikertJudge(BaseModel):
     model_configuration: ModelConfiguration
     system_prompt: str
     callback: Callable[[str], int] | None = None
+    name: str | None = None
 
 
 def get_conversation_from_prompts(
