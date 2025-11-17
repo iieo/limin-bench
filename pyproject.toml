@@ -11,8 +11,9 @@ authors = [
 ]
 readme = "README.md"
 dependencies = [
-    "limin>=0.9.1",
-    "limin-talk>=0.2.0",
+    "limin",
+    "limin-talk",
+    "pydantic>=2.11.7",
 ]
 requires-python = ">=3.10"
 
@@ -27,3 +28,7 @@ files = "limin_bench/"
 
 [tool.ruff]
 extend-exclude = ["**/*.ipynb"]
+
+[tool.uv.sources]
+limin = { path = "../limin", editable = true }
+limin-talk = { path = "../limin-talk", editable = true }
