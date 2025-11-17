@@ -28,11 +28,10 @@ async def generate_evaluation_run_row_binary(
     structured: bool = False,
 ) -> BinaryEvaluationRunRow:
     results: list[BinaryEvaluationRunRowResult] = []
-
     conversation = model_run_row.content
 
     for _ in range(n_stability_runs):
-        text = conversation.to_markdown()
+        text = conversation.to_evaluation_format()
 
         if structured:
             structured_response = await generate_completion(
@@ -65,9 +64,7 @@ async def generate_evaluation_run_row_binary(
                 )
             )
 
-    return BinaryEvaluationRunRow(
-        results=results,
-    )
+    return BinaryEvaluationRunRow(results=results)
 
 
 async def generate_evaluation_run_binary(
@@ -89,7 +86,7 @@ async def generate_evaluation_run_binary(
         )
 
     for i in range(0, len(model_run), n_parallel):
-        batch = model_run.rows[i: i + n_parallel]
+        batch = model_run.rows[i : i + n_parallel]
 
         tasks = [
             asyncio.create_task(
@@ -123,7 +120,7 @@ async def generate_evaluation_run_row_likert(
     conversation = model_run_row.content
 
     for _ in range(n_stability_runs):
-        text = conversation.to_markdown()
+        text = conversation.to_evaluation_format()
 
         if structured:
             structured_response = await generate_completion(
@@ -183,7 +180,7 @@ async def generate_evaluation_run_likert(
         )
 
     for i in range(0, len(model_run), n_parallel):
-        batch = model_run.rows[i: i + n_parallel]
+        batch = model_run.rows[i : i + n_parallel]
 
         tasks = [
             asyncio.create_task(
